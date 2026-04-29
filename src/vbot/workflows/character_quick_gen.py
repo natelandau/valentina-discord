@@ -86,8 +86,7 @@ class QuickCharacterGenerationHandler:
 
         if delete_character and self.character and self.character.id:
             await characters_service(
-                user_id=self.api_user_id,
-                campaign_id=self.db_campaign.api_id,
+                on_behalf_of=self.api_user_id,
             ).delete(self.character.id)
 
         if isinstance(self.interaction, discord.Interaction):
@@ -108,8 +107,9 @@ class QuickCharacterGenerationHandler:
             await self._select_tribe_auspice()
 
         self.character = await character_autogen_service(
-            user_id=self.api_user_id, campaign_id=self.db_campaign.api_id
+            on_behalf_of=self.api_user_id
         ).generate_character(
+            campaign_id=self.db_campaign.api_id,
             character_class=self.character_class,
             concept_id=self.concept_id,
             skill_focus=self.ability_focus,

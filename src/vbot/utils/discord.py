@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, assert_never
 import discord
 from loguru import logger
 from vclient import books_service, campaigns_service, characters_service
-from vclient.models import DiscordProfile
+from vclient.models import DiscordProfileUpdate
 
 from vbot.constants import CampaignChannelName, ChannelPermission
 from vbot.db.models import DBCampaign, DBCampaignBook, DBCharacter, DBUser
@@ -41,21 +41,21 @@ class ChannelObjects:
         return any([self.campaign, self.book, self.character])
 
 
-def build_discord_profile(member: discord.Member | discord.User) -> DiscordProfile:
-    """Build a DiscordProfile DTO from a Discord member or user object.
+def build_discord_profile(member: discord.Member | discord.User) -> DiscordProfileUpdate:
+    """Build a DiscordProfileUpdate DTO from a Discord member or user object.
 
     Args:
         member: The Discord member or user to extract profile data from.
 
     Returns:
-        DiscordProfile: A populated DiscordProfile data transfer object.
+        DiscordProfileUpdate: A populated DiscordProfileUpdate data transfer object suitable for
+            UserCreate / UserUpdate payloads.
     """
-    return DiscordProfile(
+    return DiscordProfileUpdate(
         id=str(member.id),
         username=member.name,
         global_name=member.global_name,
         avatar_id=str(member.avatar.key) if member.avatar else None,
-        avatar_url=member.avatar.url if member.avatar else None,
         discriminator=member.discriminator,
     )
 
@@ -140,7 +140,7 @@ async def fetch_channel_object(
     if discord_channel.category:  # type: ignore [union-attr]
         db_campaign = await DBCampaign.get_or_none(category_channel_id=discord_channel.category.id)  # type: ignore [union-attr]
         if db_campaign and refresh_from_api:
-            campaign_dto = await campaigns_service(user_id=user_api_id).get(
+            campaign_dto = await campaigns_service(on_behalf_of=user_api_id).get(
                 campaign_id=db_campaign.api_id
             )
             db_campaign, _ = await DBCampaign.update_or_create(
@@ -157,7 +157,7 @@ async def fetch_channel_object(
     )
     if db_book and refresh_from_api:
         book_dto = await books_service(
-            user_id=user_api_id, campaign_id=db_book.campaign.api_id
+            on_behalf_of=user_api_id, campaign_id=db_book.campaign.api_id
         ).get(db_book.api_id)
         db_book, _ = await DBCampaignBook.update_or_create(
             api_id=book_dto.id,
@@ -168,9 +168,7 @@ async def fetch_channel_object(
         character_channel_id=discord_channel.id
     ).prefetch_related("campaign")
     if db_character and refresh_from_api:
-        character_dto = await characters_service(
-            user_id=user_api_id, campaign_id=db_campaign.api_id
-        ).get(db_character.api_id)
+        character_dto = await characters_service(on_behalf_of=user_api_id).get(db_character.api_id)
         db_character, _ = await DBCharacter.update_or_create(
             api_id=character_dto.id,
             defaults={
@@ -314,5 +312,12 @@ async def set_user_role(  # noqa: C901, PLR0912
             if not any(role.name in ("Admin", "@Admin") for role in member.roles):
                 logger.debug(f"DISCORD: Adding admin role to {member.display_name}")
                 await member.add_roles(admin_role)
+        case "UNAPPROVED" | "DEACTIVATED":
+            if any(role.name in ("Admin", "@Admin") for role in member.roles):
+                await member.remove_roles(admin_role)
+            if any(role.name in ("Storyteller", "@Storyteller") for role in member.roles):
+                await member.remove_roles(storyteller_role)
+            if any(role.name in ("Player", "@Player") for role in member.roles):
+                await member.remove_roles(player_role)
         case _:
             assert_never(role)

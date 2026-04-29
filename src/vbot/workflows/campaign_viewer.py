@@ -47,7 +47,7 @@ class CampaignViewer:
         if self._books is None:
             self._books = sorted(
                 await books_service(
-                    user_id=self.api_user_id,  # nosec
+                    on_behalf_of=self.api_user_id,
                     campaign_id=self.campaign.id,
                 ).list_all(),
                 key=lambda b: b.number,
@@ -132,7 +132,7 @@ Books    : {len(await self.books)}
         for book in await self.books:
             chapters = sorted(
                 await chapters_service(
-                    user_id=self.api_user_id, campaign_id=self.campaign.id, book_id=book.id
+                    on_behalf_of=self.api_user_id, campaign_id=self.campaign.id, book_id=book.id
                 ).list_all(),
                 key=lambda c: c.number,
             )

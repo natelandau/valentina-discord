@@ -68,11 +68,10 @@ class UserCog(commands.Cog):
         if not is_confirmed:
             return
 
-        campaign_experience = await users_service().add_xp(
+        campaign_experience = await users_service(on_behalf_of=await ctx.get_api_user_id()).add_xp(
             user_id=target_user.api_user_id,
             campaign_id=campaign.api_id,
             amount=amount,
-            requesting_user_id=await ctx.get_api_user_id(),
         )
 
         confirmation_embed.title = (
@@ -122,11 +121,12 @@ class UserCog(commands.Cog):
         if not is_confirmed:
             return
 
-        campaign_experience = await users_service().add_cool_points(
+        campaign_experience = await users_service(
+            on_behalf_of=await ctx.get_api_user_id()
+        ).add_cool_points(
             user_id=target_user.api_user_id,
             campaign_id=campaign.api_id,
             amount=amount,
-            requesting_user_id=await ctx.get_api_user_id(),
         )
 
         confirmation_embed.title = (
@@ -153,8 +153,11 @@ class UserCog(commands.Cog):
             discord_user = ctx.author  # type: ignore [assignment]
 
         db_user = await get_valid_linked_db_user(discord_user)
-        user_dto = await users_service().get(user_id=db_user.api_user_id)
-        user_statistics_dto = await users_service().get_statistics(user_id=db_user.api_user_id)
+        api_user_id = await ctx.get_api_user_id()
+        user_dto = await users_service(on_behalf_of=api_user_id).get(user_id=db_user.api_user_id)
+        user_statistics_dto = await users_service(on_behalf_of=api_user_id).get_statistics(
+            user_id=db_user.api_user_id
+        )
 
         embed = discord.Embed(title=f"{user_dto.username}'s profile", color=EmbedColor.INFO.value)
         embed.set_thumbnail(url=discord_user.display_avatar.url)
@@ -214,9 +217,8 @@ class UserCog(commands.Cog):
         await db_character.fetch_related("campaign")
 
         character_trait_dto = await character_traits_service(
-            user_id=api_user_id,
+            on_behalf_of=api_user_id,
             character_id=db_character.api_id,
-            campaign_id=db_character.campaign.api_id,
         ).get(trait_api_id)
 
         new_value = character_trait_dto.value + amount
@@ -250,16 +252,15 @@ class UserCog(commands.Cog):
             return
 
         updated_character_trait_dto = await character_traits_service(
-            user_id=api_user_id,
+            on_behalf_of=api_user_id,
             character_id=db_character.api_id,
-            campaign_id=db_character.campaign.api_id,
         ).change_value(
             character_trait_id=trait_api_id,
             new_value=new_value,
             currency="XP",
         )
 
-        campaign_experience = await users_service().get_experience(
+        campaign_experience = await users_service(on_behalf_of=api_user_id).get_experience(
             user_id=api_user_id,
             campaign_id=db_character.campaign.api_id,
         )
@@ -303,9 +304,8 @@ class UserCog(commands.Cog):
         await db_character.fetch_related("campaign")
 
         character_trait_dto = await character_traits_service(
-            user_id=api_user_id,
+            on_behalf_of=api_user_id,
             character_id=db_character.api_id,
-            campaign_id=db_character.campaign.api_id,
         ).get(trait_api_id)
 
         new_value = character_trait_dto.value - amount
@@ -338,16 +338,15 @@ class UserCog(commands.Cog):
             return
 
         updated_character_trait_dto = await character_traits_service(
-            user_id=api_user_id,
+            on_behalf_of=api_user_id,
             character_id=db_character.api_id,
-            campaign_id=db_character.campaign.api_id,
         ).change_value(
             character_trait_id=trait_api_id,
             new_value=new_value,
             currency="XP",
         )
 
-        campaign_experience = await users_service().get_experience(
+        campaign_experience = await users_service(on_behalf_of=api_user_id).get_experience(
             user_id=api_user_id,
             campaign_id=db_character.campaign.api_id,
         )
@@ -420,7 +419,7 @@ class UserCog(commands.Cog):
             trait_ids=[trait_1_dto.id, trait_2_dto.id],
             description=quickroll_description,
         )
-        await users_service().create_quickroll(
+        await users_service(on_behalf_of=api_user_id).create_quickroll(
             user_id=api_user_id,
             request=quick_roll_dto,
         )
@@ -461,7 +460,7 @@ class UserCog(commands.Cog):
             return
 
         api_user_id = await ctx.get_api_user_id()
-        quick_roll_dto = await users_service().get_quickroll(
+        quick_roll_dto = await users_service(on_behalf_of=api_user_id).get_quickroll(
             user_id=api_user_id,
             quickroll_id=quick_roll_api_id,
         )
@@ -474,7 +473,7 @@ class UserCog(commands.Cog):
         if not is_confirmed:
             return
 
-        await users_service().delete_quickroll(
+        await users_service(on_behalf_of=api_user_id).delete_quickroll(
             user_id=api_user_id,
             quickroll_id=quick_roll_api_id,
         )
@@ -485,7 +484,9 @@ class UserCog(commands.Cog):
     async def quickroll_list(self, ctx: ValentinaContext) -> None:
         """List your quick rolls."""
         api_user_id = await ctx.get_api_user_id()
-        quick_rolls = await users_service().list_all_quickrolls(user_id=api_user_id)
+        quick_rolls = await users_service(on_behalf_of=api_user_id).list_all_quickrolls(
+            user_id=api_user_id
+        )
         if not quick_rolls:
             await present_embed(
                 ctx,

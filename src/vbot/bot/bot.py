@@ -310,10 +310,7 @@ class Valentina(commands.Bot):
     @tasks.loop(minutes=30)
     async def sync_user_roles(self) -> None:
         """Sync member discord roles with api and database roles."""
-        from vclient import users_service
-        from vclient.exceptions import NotFoundError
-
-        from vbot.handlers import database_handler
+        from vclient import user_lookup_service
 
         logger.debug("SYNC: Running sync_user_roles task")
 
@@ -326,29 +323,23 @@ class Valentina(commands.Bot):
                     defaults={"name": member.display_name, "role": role},
                 )
 
-                api_user = None
-                if db_member.api_user_id:
-                    try:
-                        api_user = await users_service().get(user_id=db_member.api_user_id)
-                    except NotFoundError:
-                        continue
-
-                    if api_user:
-                        role = api_user.role
-                        await database_handler.update_or_create_user(
-                            user=api_user,
-                            discord_user=member,
-                        )
-                    else:
+                lookup_results = await user_lookup_service().by_discord_id(str(member.id))
+                if lookup_results:
+                    api_user = lookup_results[0]
+                    role = api_user.role
+                    if db_member.api_user_id != api_user.user_id:
+                        db_member.api_user_id = api_user.user_id
+                        await db_member.save()
+                else:
+                    if db_member.api_user_id:
                         db_member.api_user_id = None
                         await db_member.save()
-
-                elif member.guild_permissions.administrator:
-                    role = "ADMIN"
-                elif any(role.name in ("Storyteller", "@Storyteller") for role in member.roles):
-                    role = "STORYTELLER"
-                elif any(role.name in ("Player", "@Player") for role in member.roles):
-                    role = "PLAYER"
+                    if member.guild_permissions.administrator:
+                        role = "ADMIN"
+                    elif any(r.name in ("Storyteller", "@Storyteller") for r in member.roles):
+                        role = "STORYTELLER"
+                    elif any(r.name in ("Player", "@Player") for r in member.roles):
+                        role = "PLAYER"
 
                 if db_member.role != role:
                     db_member.role = role

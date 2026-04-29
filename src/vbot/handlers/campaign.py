@@ -52,7 +52,7 @@ class CampaignAPIHandler:
         Returns:
             list[Campaign]: The list of campaigns.
         """
-        campaigns = await campaigns_service(user_id=user_api_id).list_all()
+        campaigns = await campaigns_service(on_behalf_of=user_api_id).list_all()
         for campaign in campaigns:
             await self._update_or_create_campaign(campaign)
 
@@ -68,7 +68,7 @@ class CampaignAPIHandler:
         Returns:
             Campaign: The campaign.
         """
-        campaign = await campaigns_service(user_id=user_api_id).get(campaign_api_id)
+        campaign = await campaigns_service(on_behalf_of=user_api_id).get(campaign_api_id)
         await self._update_or_create_campaign(campaign)
         return campaign
 
@@ -95,7 +95,7 @@ class CampaignAPIHandler:
             Campaign: The created campaign.
         """
         api_user_id = await ctx.get_api_user_id()
-        campaign = await campaigns_service(user_id=api_user_id).create(
+        campaign = await campaigns_service(on_behalf_of=api_user_id).create(
             name=name, description=description, desperation=desperation, danger=danger
         )
         db_campaign = await self._update_or_create_campaign(campaign)
@@ -128,7 +128,7 @@ class CampaignAPIHandler:
             Campaign: The updated campaign.
         """
         api_user_id = await ctx.get_api_user_id()
-        campaign = await campaigns_service(user_id=api_user_id).update(
+        campaign = await campaigns_service(on_behalf_of=api_user_id).update(
             campaign_api_id,
             name=name or None,
             description=description or None,
@@ -150,7 +150,7 @@ class CampaignAPIHandler:
             campaign_api_id (str): The API ID of the campaign.
         """
         api_user_id = await ctx.get_api_user_id()
-        await campaigns_service(user_id=api_user_id).delete(campaign_api_id)
+        await campaigns_service(on_behalf_of=api_user_id).delete(campaign_api_id)
 
         db_campaign = await DBCampaign.get_or_none(api_id=campaign_api_id)
         if db_campaign:

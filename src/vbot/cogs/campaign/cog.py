@@ -488,7 +488,7 @@ class CampaignCog(commands.Cog):
         text = ""
         for book in books:
             chapters = await chapters_service(
-                user_id=api_user_id, campaign_id=db_campaign.api_id, book_id=book.id
+                on_behalf_of=api_user_id, campaign_id=db_campaign.api_id, book_id=book.id
             ).list_all()
             text += f"- **Book #{book.number}: {book.name}**\n"
             if chapters:
@@ -586,7 +586,7 @@ class CampaignCog(commands.Cog):
             book_api_id=db_book.api_id,
         )
         chapters = await chapters_service(
-            user_id=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
+            on_behalf_of=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
         ).list_all()
 
         text = f"## Book #{db_book.number}: {db_book.name}\n"
@@ -637,7 +637,7 @@ class CampaignCog(commands.Cog):
         chapter_description = modal.description
 
         await chapters_service(
-            user_id=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
+            on_behalf_of=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
         ).create(name=chapter_name, description=chapter_description)
 
         await present_embed(
@@ -680,7 +680,7 @@ class CampaignCog(commands.Cog):
         db_book = channel_objects.book
 
         chapter_dto = await chapters_service(
-            user_id=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
+            on_behalf_of=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
         ).get(chapter_id)
 
         modal = CampaignModal(title=truncate_string("Edit Chapter", 45), exiting_object=chapter_dto)
@@ -693,7 +693,7 @@ class CampaignCog(commands.Cog):
         chapter_description = modal.description
 
         await chapters_service(
-            user_id=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
+            on_behalf_of=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
         ).update(chapter_id, name=chapter_name, description=chapter_description)
 
         await present_embed(
@@ -736,7 +736,7 @@ class CampaignCog(commands.Cog):
         db_book = channel_objects.book
 
         chapter_dto = await chapters_service(
-            user_id=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
+            on_behalf_of=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
         ).get(chapter_id)
 
         title = f"Delete Chapter: `{chapter_dto.name}`"
@@ -750,7 +750,7 @@ class CampaignCog(commands.Cog):
             return
 
         await chapters_service(
-            user_id=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
+            on_behalf_of=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
         ).delete(chapter_id)
 
         confirmation_embed.description = "Chapter deleted successfully."
@@ -779,7 +779,7 @@ class CampaignCog(commands.Cog):
         db_book = channel_objects.book
 
         chapters = await chapters_service(
-            user_id=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
+            on_behalf_of=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
         ).list_all()
         if len(chapters) == 0:
             await present_embed(
@@ -842,7 +842,7 @@ class CampaignCog(commands.Cog):
         db_book = channel_objects.book
 
         all_chapters = await chapters_service(
-            user_id=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
+            on_behalf_of=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
         ).list_all()
         chapter = next((c for c in all_chapters if c.id == chapter_id), None)
         if not chapter:
@@ -866,7 +866,7 @@ class CampaignCog(commands.Cog):
             return
 
         await chapters_service(
-            user_id=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
+            on_behalf_of=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
         ).renumber(chapter_id=chapter_id, number=number)
 
         confirmation_embed.description = "Chapter renumbered successfully."
@@ -905,7 +905,7 @@ class CampaignCog(commands.Cog):
         db_book = channel_objects.book
 
         chapter_dto = await chapters_service(
-            user_id=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
+            on_behalf_of=api_user_id, campaign_id=db_campaign.api_id, book_id=db_book.api_id
         ).get(chapter_id)
 
         text = f"## {chapter_dto.name}\n"

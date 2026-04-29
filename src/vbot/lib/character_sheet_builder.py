@@ -148,8 +148,7 @@ class CharacterSheetController:
 
         # Then we find all the character's traits and assign them to the appropriate section and category
         character_traits = await character_traits_service(
-            user_id=await self.user_api_id,
-            campaign_id=self.character.campaign_id,
+            on_behalf_of=await self.user_api_id,
             character_id=self.character.id,
         ).list_all()
 
@@ -159,7 +158,7 @@ class CharacterSheetController:
                     [
                         trait
                         for trait in character_traits
-                        if trait.trait.parent_category_id == section_category.category.id
+                        if trait.trait.category_id == section_category.category.id
                         and (trait.value > 0 or trait.trait.show_when_zero)
                     ],
                     key=lambda x: x.trait.name,

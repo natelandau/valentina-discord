@@ -276,14 +276,12 @@ class TraitValueReallocationHandler:  # pragma: no cover
             None,
         )
         for category in available_categories:
-            if (
-                category.parent_sheet_section_id == attributes_section_id
-                and not category.name.startswith("Attributes: ")
+            if category.sheet_section_id == attributes_section_id and not category.name.startswith(
+                "Attributes: "
             ):
                 category.name = "Attributes: " + category.name
-            elif (
-                category.parent_sheet_section_id == abilities_section_id
-                and not category.name.startswith("Abilities: ")
+            elif category.sheet_section_id == abilities_section_id and not category.name.startswith(
+                "Abilities: "
             ):
                 category.name = "Abilities: " + category.name
 
@@ -396,11 +394,10 @@ class TraitValueReallocationHandler:  # pragma: no cover
         """Prompt the user to choose a trait from which dots will be taken."""
         # All traits in the category
         available_trait_dtos = await character_traits_service(
-            user_id=self.user_api_id,
-            campaign_id=self.character_dto.campaign_id,
+            on_behalf_of=self.user_api_id,
             character_id=self.character_dto.id,
         ).list_all(
-            parent_category_id=self.category_dto.id,
+            category_id=self.category_dto.id,
         )
 
         # Set up the view and embed to prompt the user to select a trait which has dots to take from
@@ -429,11 +426,10 @@ class TraitValueReallocationHandler:  # pragma: no cover
         """Prompt the user to choose a trait from which dots will be added."""
         # Determine the traits that can be used as a target
         available_trait_dtos = await character_traits_service(
-            user_id=self.user_api_id,
-            campaign_id=self.character_dto.campaign_id,
+            on_behalf_of=self.user_api_id,
             character_id=self.character_dto.id,
         ).list_all(
-            parent_category_id=self.category_dto.id,
+            category_id=self.category_dto.id,
         )
 
         # Set up the view and embed to prompt the user to select a trait
@@ -470,8 +466,7 @@ class TraitValueReallocationHandler:  # pragma: no cover
             int: The new value for the character trait.
         """
         trait_value_options = await character_traits_service(
-            user_id=self.user_api_id,
-            campaign_id=self.character_dto.campaign_id,
+            on_behalf_of=self.user_api_id,
             character_id=self.character_dto.id,
         ).get_value_options(
             character_trait_id=character_trait_to_reduce.id,
@@ -516,8 +511,7 @@ class TraitValueReallocationHandler:  # pragma: no cover
     ) -> int:
         """Prompt the user to select the number of dots to purchase for the character trait."""
         trait_value_options = await character_traits_service(
-            user_id=self.user_api_id,
-            campaign_id=self.character_dto.campaign_id,
+            on_behalf_of=self.user_api_id,
             character_id=self.character_dto.id,
         ).get_value_options(
             character_trait_id=character_trait_to_purchase.id,
@@ -563,8 +557,7 @@ class TraitValueReallocationHandler:  # pragma: no cover
         """Update the value of a character trait."""
         try:
             await character_traits_service(
-                user_id=self.user_api_id,
-                campaign_id=self.character_dto.campaign_id,
+                on_behalf_of=self.user_api_id,
                 character_id=self.character_dto.id,
             ).change_value(
                 character_trait_id=character_trait.id,
@@ -589,8 +582,7 @@ class TraitValueReallocationHandler:  # pragma: no cover
             await self.msg.delete(delay=5.0)
 
         return await characters_service(
-            user_id=self.user_api_id,
-            campaign_id=self.character_dto.campaign_id,
+            on_behalf_of=self.user_api_id,
         ).get(
             character_id=self.character_dto.id,
         )

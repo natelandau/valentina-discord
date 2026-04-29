@@ -237,8 +237,7 @@ class UpdateCharacterButtons(discord.ui.View):  # pragma: no cover
             self.stop()
         else:
             self.character_dto = await characters_service(
-                user_id=self.user_api_id,
-                campaign_id=self.character_dto.campaign_id,
+                on_behalf_of=self.user_api_id,
             ).update(
                 character_id=self.character_dto.id,
                 name_first=modal.name_first,
@@ -431,8 +430,8 @@ class CharacterAutogenerationHandler:  # pragma: no cover
             return
 
         self.chargen_session_dto = await character_autogen_service(
-            user_id=self.user_api_id, campaign_id=self.campaign_api_id
-        ).start_chargen_session()
+            on_behalf_of=self.user_api_id
+        ).start_chargen_session(campaign_id=self.campaign_api_id)
 
         # Move on reviewing options
         await self.present_character_choices()
@@ -448,6 +447,9 @@ class CharacterAutogenerationHandler:  # pragma: no cover
             None
         """
         logger.debug("Starting the character selection process")
+        if self.chargen_session_dto is None:
+            msg = "present_character_choices called before chargen_session_dto was set"
+            raise RuntimeError(msg)
         characters = self.chargen_session_dto.characters
         # Add the pages to the paginator
         description = f"## Created {len(characters)} {p.plural_noun('character', len(characters))} for you to choose from\n"
@@ -522,10 +524,9 @@ class CharacterAutogenerationHandler:  # pragma: no cover
 
         if view.pick_character:
             selected_character = await character_autogen_service(
-                user_id=self.user_api_id,
-                campaign_id=self.campaign_api_id,
+                on_behalf_of=self.user_api_id,
             ).finalize_chargen_session(
-                session_id=self.chargen_session_dto.session_id,
+                session_id=self.chargen_session_dto.id,
                 selected_character_id=view.selected.id,
             )
 

@@ -124,7 +124,7 @@ class AdminCog(commands.Cog):
             m = "No users found. Create one first."
             raise exceptions.UserNotLinkedError(m)
 
-        api_user = await user_api_handler.get_user(api_user_id)
+        api_user = await user_api_handler.get_user(api_user_id, on_behalf_of=api_user_id)
 
         title = f"Link {ctx.author.name} (you) to {api_user.username}"
         description = f"This will allow {ctx.author.name} to administer this server via Valentina.\n\nAre you sure you want to link `{ctx.author.name}` to `{api_user.username}`?"
@@ -199,8 +199,10 @@ class AdminCog(commands.Cog):
             m = "No users found. Create one first."
             raise exceptions.UserNotLinkedError(m)
 
-        new_api_user = await user_api_handler.get_user(api_user_id)
         requesting_user_api_id = await ctx.get_api_user_id()
+        new_api_user = await user_api_handler.get_user(
+            api_user_id, on_behalf_of=requesting_user_api_id
+        )
 
         title = f"Link {discord_user.name} user to {new_api_user.username}"
         description = f"This will allow {discord_user.name} to use commands in this server.\n\nAre you sure you want to link {discord_user.name} to {new_api_user.username}?"

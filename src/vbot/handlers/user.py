@@ -58,13 +58,22 @@ class UserAPIHandler:
 
         return db_user
 
-    async def list_users(self) -> list[User]:
-        """List all users from the API."""
-        return await users_service().list_all()
+    async def list_users(self, *, on_behalf_of: str) -> list[User]:
+        """List all users from the API.
 
-    async def get_user(self, user_api_id: str) -> User:
-        """Get the user from the API."""
-        return await users_service().get(user_api_id)
+        Args:
+            on_behalf_of (str): API ID of the Discord user making the request.
+        """
+        return await users_service(on_behalf_of=on_behalf_of).list_all()
+
+    async def get_user(self, user_api_id: str, *, on_behalf_of: str) -> User:
+        """Get the user from the API.
+
+        Args:
+            user_api_id (str): API ID of the user to fetch.
+            on_behalf_of (str): API ID of the Discord user making the request.
+        """
+        return await users_service(on_behalf_of=on_behalf_of).get(user_api_id)
 
     async def create_user(  # noqa: PLR0913
         self,
@@ -82,7 +91,6 @@ class UserAPIHandler:
         Args:
             discord_user (discord.Member | discord.User): The Discord user to create.
             requesting_user_api_id (str): The API ID of the user requesting the creation.
-
             username (str): The username of the user to create.
             name_first (str): The first name of the user to create.
             name_last (str): The last name of the user to create.
@@ -101,10 +109,9 @@ class UserAPIHandler:
             email=email,
             role=role,
             discord_profile=discord_profile,
-            requesting_user_id=requesting_user_api_id,
         )
 
-        user = await users_service().create(request=user_dto)
+        user = await users_service(on_behalf_of=requesting_user_api_id).create(request=user_dto)
 
         await self._update_or_create_user(user)
 
@@ -146,10 +153,11 @@ class UserAPIHandler:
             email=email or None,
             role=role or None,
             discord_profile=discord_profile,
-            requesting_user_id=requesting_user_api_id,
         )
 
-        user = await users_service().update(user_id=user_api_id, request=user_dto)
+        user = await users_service(on_behalf_of=requesting_user_api_id).update(
+            user_api_id, request=user_dto
+        )
 
         await self._update_or_create_user(user)
 
@@ -161,11 +169,8 @@ class UserAPIHandler:
         Args:
             user_api_id (str): The API ID of the user to delete.
             requesting_user_api_id (str): The API ID of the user requesting the deletion.
-
-        Returns:
-            None
         """
-        await users_service().delete(user_id=user_api_id, requesting_user_id=requesting_user_api_id)
+        await users_service(on_behalf_of=requesting_user_api_id).delete(user_api_id)
 
         await DBUser.filter(api_user_id=user_api_id).delete()
 

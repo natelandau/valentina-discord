@@ -1,9 +1,8 @@
 """Database handler."""
 
 __all__ = ("DatabaseHandler",)
-import discord
 from loguru import logger
-from vclient.models import Campaign, CampaignBook, Character, User
+from vclient.models import Campaign, CampaignBook, Character
 
 from vbot.db.models import DBCampaign, DBCampaignBook, DBCharacter, DBUser
 
@@ -87,39 +86,6 @@ class DatabaseHandler:
             )
 
         return db_character
-
-    async def update_or_create_user(
-        self,
-        user: User,
-        *,
-        discord_user: discord.Member | discord.User,
-    ) -> DBUser:
-        """Update or create a user in the database.
-
-        Args:
-            user (User): The user data transfer object.
-            discord_user (discord.Member | discord.User): The Discord user.
-
-        Returns:
-            DBUser: The user database object.
-        """
-        db_user, created = await DBUser.update_or_create(
-            discord_user_id=discord_user.id,
-            defaults={
-                "api_user_id": user.id,
-                "username": user.username,
-                "email": user.email,
-                "role": user.role,
-            },
-        )
-        if created:
-            logger.debug(
-                "Create user in database.",
-                username=db_user.username,
-                api_id=db_user.api_user_id,
-            )
-
-        return db_user
 
     async def delete_campaign(self, campaign_api_id: str) -> None:
         """Delete a campaign from the database.

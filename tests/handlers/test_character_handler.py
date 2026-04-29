@@ -70,7 +70,7 @@ class TestGetCharacter:
 
         # When: getting a character
         result = await character_handler.get_character(
-            user_api_id="user-001", campaign_api_id="camp-001", character_api_id="char-001"
+            user_api_id="user-001", character_api_id="char-001"
         )
 
         # Then: correct character returned and synced to DB
@@ -298,7 +298,6 @@ class TestDeleteCharacter:
         await character_handler.delete_character(
             mock_valentina_context,
             user_api_id="user-001",
-            campaign_api_id="camp-001",
             character_api_id="char-001",
         )
 
@@ -323,7 +322,6 @@ class TestDeleteCharacter:
         await character_handler.delete_character(
             mock_valentina_context,
             user_api_id="user-001",
-            campaign_api_id="camp-001",
             character_api_id="char-999",
         )
 

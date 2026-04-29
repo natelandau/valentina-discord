@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
 from vclient.testing import AssetFactory
@@ -11,24 +11,6 @@ from vbot.db.models import DBCampaign, DBCampaignBook, DBCharacter
 from vbot.handlers.assets import delete_asset_handler
 
 pytestmark = pytest.mark.anyio
-
-
-class _AsyncIter:
-    """Wrap a list into an async iterator for use with ``async for``."""
-
-    def __init__(self, items: list):
-        self._items = items
-
-    def __aiter__(self):
-        self._index = 0
-        return self
-
-    async def __anext__(self):
-        if self._index >= len(self._items):
-            raise StopAsyncIteration
-        item = self._items[self._index]
-        self._index += 1
-        return item
 
 
 class TestDeleteCampaignAsset:
@@ -42,13 +24,13 @@ class TestDeleteCampaignAsset:
             "vbot.handlers.assets.campaigns_service",
             return_value=service,
         )
-        asset = AssetFactory.build(id="asset-001", parent_type="campaign", parent_id="campaign-001")
+        asset = AssetFactory.build(id="asset-001", campaign_id="campaign-001")
 
         # When: deleting the asset
         await delete_asset_handler(asset, user_api_id="user-001")
 
-        # Then: campaigns_service was constructed with correct user_id
-        factory.assert_called_once_with(user_id="user-001")
+        # Then: campaigns_service was constructed with correct on_behalf_of
+        factory.assert_called_once_with(on_behalf_of="user-001")
         # Then: delete_asset was called with correct IDs
         service.delete_asset.assert_awaited_once_with(
             campaign_id="campaign-001", asset_id="asset-001"
@@ -66,13 +48,13 @@ class TestDeleteUserAsset:
             "vbot.handlers.assets.users_service",
             return_value=service,
         )
-        asset = AssetFactory.build(id="asset-001", parent_type="user", parent_id="user-001")
+        asset = AssetFactory.build(id="asset-001", user_parent_id="user-001")
 
         # When: deleting the asset
         await delete_asset_handler(asset, user_api_id="user-001")
 
-        # Then: users_service was constructed with no args
-        factory.assert_called_once_with()
+        # Then: users_service was constructed with on_behalf_of
+        factory.assert_called_once_with(on_behalf_of="user-001")
         service.delete_asset.assert_awaited_once_with(user_id="user-001", asset_id="asset-001")
 
 
@@ -97,13 +79,13 @@ class TestDeleteCharacterAsset:
             "vbot.handlers.assets.characters_service",
             return_value=service,
         )
-        asset = AssetFactory.build(id="asset-001", parent_type="character", parent_id="char-001")
+        asset = AssetFactory.build(id="asset-001", character_id="char-001")
 
         # When: deleting the asset
         await delete_asset_handler(asset, user_api_id="user-001")
 
-        # Then: characters_service was constructed with correct args
-        factory.assert_called_once_with(user_id="user-001", campaign_id="campaign-001")
+        # Then: characters_service was constructed with correct on_behalf_of
+        factory.assert_called_once_with(on_behalf_of="user-001")
         service.delete_asset.assert_awaited_once_with(character_id="char-001", asset_id="asset-001")
 
     async def test_not_found_returns_early(self, db, mocker):
@@ -113,7 +95,7 @@ class TestDeleteCharacterAsset:
             "vbot.handlers.assets.characters_service",
             return_value=AsyncMock(),
         )
-        asset = AssetFactory.build(id="asset-001", parent_type="character", parent_id="nonexistent")
+        asset = AssetFactory.build(id="asset-001", character_id="nonexistent")
 
         # When: deleting the asset
         await delete_asset_handler(asset, user_api_id="user-001")
@@ -139,13 +121,13 @@ class TestDeleteCampaignBookAsset:
             "vbot.handlers.assets.books_service",
             return_value=service,
         )
-        asset = AssetFactory.build(id="asset-001", parent_type="campaignbook", parent_id="book-001")
+        asset = AssetFactory.build(id="asset-001", book_id="book-001")
 
         # When: deleting the asset
         await delete_asset_handler(asset, user_api_id="user-001")
 
-        # Then: books_service was constructed with correct args
-        factory.assert_called_once_with(user_id="user-001", campaign_id="campaign-001")
+        # Then: books_service was constructed with correct on_behalf_of and campaign_id
+        factory.assert_called_once_with(on_behalf_of="user-001", campaign_id="campaign-001")
         service.delete_asset.assert_awaited_once_with(book_id="book-001", asset_id="asset-001")
 
     async def test_not_found_returns_early(self, db, mocker):
@@ -155,9 +137,7 @@ class TestDeleteCampaignBookAsset:
             "vbot.handlers.assets.books_service",
             return_value=AsyncMock(),
         )
-        asset = AssetFactory.build(
-            id="asset-001", parent_type="campaignbook", parent_id="nonexistent"
-        )
+        asset = AssetFactory.build(id="asset-001", book_id="nonexistent")
 
         # When: deleting the asset
         await delete_asset_handler(asset, user_api_id="user-001")
@@ -169,71 +149,50 @@ class TestDeleteCampaignBookAsset:
 class TestDeleteCampaignChapterAsset:
     """Tests for campaignchapter parent type asset deletion."""
 
-    async def test_iterates_to_find_and_delete(self, mocker):
-        """Verify campaignchapter asset iterates campaigns/books/chapters to find and delete."""
-        # Given: mock objects representing a campaign -> book -> chapter hierarchy
-        campaign_mock = MagicMock()
-        campaign_mock.id = "campaign-001"
-
-        book_mock = MagicMock()
-        book_mock.id = "book-001"
-
-        chapter_mock = MagicMock()
-        chapter_mock.id = "chapter-001"
-
-        # Given: service mocks whose iter_all() returns async iterables
-        campaigns_svc = MagicMock()
-        campaigns_svc.iter_all.return_value = _AsyncIter([campaign_mock])
-
-        books_svc = MagicMock()
-        books_svc.iter_all.return_value = _AsyncIter([book_mock])
-
-        chapters_svc = MagicMock()
-        chapters_svc.iter_all.return_value = _AsyncIter([chapter_mock])
-
-        # Given: a separate service mock for the deletion call
-        delete_svc = AsyncMock()
-        call_count = 0
-
-        def chapters_factory(**_kwargs) -> AsyncMock:
-            nonlocal call_count
-            call_count += 1
-            if call_count <= 1:
-                return chapters_svc
-            return delete_svc
-
-        mocker.patch("vbot.handlers.assets.campaigns_service", return_value=campaigns_svc)
-        mocker.patch("vbot.handlers.assets.books_service", return_value=books_svc)
-        mocker.patch("vbot.handlers.assets.chapters_service", side_effect=chapters_factory)
-
-        asset = AssetFactory.build(
-            id="asset-001", parent_type="campaignchapter", parent_id="chapter-001"
+    async def test_calls_chapters_service(self, db, mocker):
+        """Verify campaignchapter asset deletion resolves campaign via DB and calls chapters_service."""
+        # Given: a campaign and book exist in the DB
+        campaign = await DBCampaign.create(api_id="campaign-001", name="Test Campaign")
+        await DBCampaignBook.create(
+            api_id="book-001", name="Test Book", number=1, campaign=campaign
         )
+
+        # Given: a mocked chapters_service
+        service = AsyncMock()
+        factory = mocker.patch("vbot.handlers.assets.chapters_service", return_value=service)
+        asset = AssetFactory.build(id="asset-001", book_id="book-001", chapter_id="chapter-001")
 
         # When: deleting the asset
         await delete_asset_handler(asset, user_api_id="user-001")
 
-        # Then: delete_asset was called on the second chapters_service instance
-        delete_svc.delete_asset.assert_awaited_once_with(
+        # Then: chapters_service was constructed with the resolved campaign_id and the asset's book_id
+        factory.assert_called_once_with(
+            on_behalf_of="user-001", campaign_id="campaign-001", book_id="book-001"
+        )
+        service.delete_asset.assert_awaited_once_with(
             chapter_id="chapter-001", asset_id="asset-001"
         )
 
+    async def test_not_found_returns_early(self, db, mocker):
+        """Verify early return when book not found in DB."""
+        # Given: no book exists in the DB
+        factory = mocker.patch("vbot.handlers.assets.chapters_service", return_value=AsyncMock())
+        asset = AssetFactory.build(id="asset-001", book_id="nonexistent", chapter_id="chapter-001")
 
-class TestDeleteAssetEdgeCases:
-    """Tests for edge case parent types."""
-
-    async def test_unknown_parent_type_does_not_raise(self):
-        """Verify unknown parent type logs a warning and does not raise."""
-        # Given: an asset with unknown parent type
-        asset = AssetFactory.build(id="asset-001", parent_type="unknown", parent_id="xxx")
-
-        # When/Then: deleting does not raise
+        # When: deleting the asset
         await delete_asset_handler(asset, user_api_id="user-001")
 
-    async def test_company_parent_type_is_noop(self):
-        """Verify company parent type is a no-op (not yet implemented)."""
-        # Given: an asset with company parent type
-        asset = AssetFactory.build(id="asset-001", parent_type="company", parent_id="company-001")
+        # Then: chapters_service was never called
+        factory.assert_not_called()
+
+
+class TestDeleteAssetEdgeCases:
+    """Tests for edge case parent IDs."""
+
+    async def test_no_parent_ids_set_is_noop(self):
+        """Verify an asset with no parent ids set is a no-op."""
+        # Given: an asset with no parent ids
+        asset = AssetFactory.build(id="asset-001")
 
         # When/Then: deleting does not raise
         await delete_asset_handler(asset, user_api_id="user-001")

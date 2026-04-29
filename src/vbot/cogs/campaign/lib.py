@@ -45,7 +45,7 @@ async def build_campaign_list_text(
             for book in sorted(books, key=lambda x: x.number):
                 text += f"- #{book.number}: {book.name}\n"
                 chapters = await chapters_service(
-                    user_id=user_api_id, campaign_id=c.id, book_id=book.id
+                    on_behalf_of=user_api_id, campaign_id=c.id, book_id=book.id
                 ).list_all()
                 for chapter in sorted(chapters, key=lambda x: x.number):
                     text += f"  - Chapter {chapter.number}. {chapter.name}\n"

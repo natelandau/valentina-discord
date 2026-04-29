@@ -89,9 +89,8 @@ class CharacterAPIHandler:
         Returns:
             list[Character]: The list of characters.
         """
-        characters = await characters_service(
-            user_id=user_api_id, campaign_id=campaign_api_id
-        ).list_all(
+        characters = await characters_service(on_behalf_of=user_api_id).list_all(
+            campaign_id=campaign_api_id,
             user_player_id=user_player_id or None,
             user_creator_id=user_creator_id or None,
             character_class=character_class or None,
@@ -105,21 +104,21 @@ class CharacterAPIHandler:
         return characters
 
     async def get_character(
-        self, *, user_api_id: str, campaign_api_id: str, character_api_id: str
+        self,
+        *,
+        user_api_id: str,
+        character_api_id: str,
     ) -> Character:
         """Get a character by ID.
 
         Args:
             user_api_id (str): The API ID of the user performing the action.
-            campaign_api_id (str): The API ID of the campaign.
             character_api_id (str): The API ID of the character.
 
         Returns:
             Character: The character data transfer object.
         """
-        character = await characters_service(user_id=user_api_id, campaign_id=campaign_api_id).get(
-            character_api_id
-        )
+        character = await characters_service(on_behalf_of=user_api_id).get(character_api_id)
 
         await self.update_or_create_character_in_db(character)
 
@@ -151,6 +150,7 @@ class CharacterAPIHandler:
         user_api_id = await ctx.get_api_user_id()
 
         request = CharacterCreate(
+            campaign_id=campaign_api_id,
             name_first=name_first,
             name_last=name_last,
             name_nick=name_nick or None,
@@ -169,9 +169,7 @@ class CharacterAPIHandler:
             hunter_attributes=hunter_attributes or None,
         )
 
-        character = await characters_service(
-            user_id=user_api_id, campaign_id=campaign_api_id
-        ).create(request=request)
+        character = await characters_service(on_behalf_of=user_api_id).create(request=request)
         await self.update_or_create_character_in_db(character)
         return character
 
@@ -202,9 +200,7 @@ class CharacterAPIHandler:
         """Patch a character."""
         user_api_id = await ctx.get_api_user_id()
 
-        character = await characters_service(
-            user_id=user_api_id, campaign_id=campaign_api_id
-        ).update(
+        character = await characters_service(on_behalf_of=user_api_id).update(
             character_api_id,
             character_class=character_class or None,
             character_type=character_type or None,
@@ -243,13 +239,10 @@ class CharacterAPIHandler:
         ctx: ValentinaContext,
         *,
         user_api_id: str,
-        campaign_api_id: str,
         character_api_id: str,
     ) -> None:
         """Delete a character."""
-        await characters_service(user_id=user_api_id, campaign_id=campaign_api_id).delete(
-            character_api_id
-        )
+        await characters_service(on_behalf_of=user_api_id).delete(character_api_id)
 
         db_character = await DBCharacter.get_or_none(api_id=character_api_id)
         if db_character:

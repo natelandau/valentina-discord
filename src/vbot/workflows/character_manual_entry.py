@@ -162,6 +162,7 @@ class CharacterManualEntryHandler:
         # TODO: Add advantages to the character
 
         request = CharacterCreate(
+            campaign_id=self.db_campaign.api_id,
             name_first=self.create_data.name_first,
             name_last=self.create_data.name_last,
             name_nick=self.create_data.name_nick,
@@ -178,8 +179,7 @@ class CharacterManualEntryHandler:
         )
 
         self.character = await characters_service(
-            user_id=self.api_user_id,
-            campaign_id=self.db_campaign.api_id,
+            on_behalf_of=self.api_user_id,
         ).create(request=request)
 
         await self._display_character_sheet()
@@ -207,8 +207,7 @@ class CharacterManualEntryHandler:
 
         if delete_character and self.character and self.character.id:
             await characters_service(
-                user_id=self.api_user_id,
-                campaign_id=self.db_campaign.api_id,
+                on_behalf_of=self.api_user_id,
             ).delete(self.character.id)
 
         if isinstance(self.interaction, discord.Interaction):

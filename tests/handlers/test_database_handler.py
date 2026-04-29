@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
-
 import pytest
-from vclient.testing import CampaignBookFactory, CampaignFactory, CharacterFactory, UserFactory
+from vclient.testing import CampaignBookFactory, CampaignFactory, CharacterFactory
 
 from vbot.db.models import DBCampaign, DBCampaignBook, DBCharacter, DBUser
 from vbot.handlers.database import database_handler
@@ -149,54 +147,6 @@ class TestUpdateOrCreateCharacter:
         assert result.type == "STORYTELLER"
         assert result.status == "DEAD"
         assert await DBCharacter.filter(api_id="char-001").count() == 1
-
-
-class TestUpdateOrCreateUser:
-    """Tests for DatabaseHandler.update_or_create_user()."""
-
-    async def test_creates_new(self, db):
-        """Verify creates a new DBUser from API User + discord_user."""
-        # Given: a user DTO and a discord member mock
-        user = UserFactory.build(
-            id="user-001", username="testuser", email="test@example.com", role="PLAYER"
-        )
-        discord_user = MagicMock()
-        discord_user.id = 123456789
-
-        # When: updating or creating
-        result = await database_handler.update_or_create_user(user, discord_user=discord_user)
-
-        # Then: a new DB record is created with correct fields
-        assert result.api_user_id == "user-001"
-        assert result.discord_user_id == 123456789
-        assert result.username == "testuser"
-        assert result.email == "test@example.com"
-        assert result.role == "PLAYER"
-
-    async def test_updates_existing(self, db):
-        """Verify updates an existing DBUser when discord_user_id matches."""
-        # Given: a user exists in the database
-        await DBUser.create(
-            discord_user_id=123456789,
-            api_user_id="user-001",
-            username="olduser",
-            role="PLAYER",
-        )
-
-        # Given: a user DTO with updated username
-        user = UserFactory.build(
-            id="user-001", username="newuser", email="new@example.com", role="ADMIN"
-        )
-        discord_user = MagicMock()
-        discord_user.id = 123456789
-
-        # When: updating or creating
-        result = await database_handler.update_or_create_user(user, discord_user=discord_user)
-
-        # Then: the existing record is updated
-        assert result.username == "newuser"
-        assert result.email == "new@example.com"
-        assert await DBUser.filter(discord_user_id=123456789).count() == 1
 
 
 class TestDeleteBook:

@@ -207,12 +207,10 @@ class CharacterCog(commands.Cog):
         ],
     ) -> None:
         """View a character sheet."""
-        channel_objects = await fetch_channel_object(ctx, need_campaign=True)
-        db_campaign = channel_objects.campaign
+        await fetch_channel_object(ctx, need_campaign=True)
 
         character_dto = await character_handler.get_character(
             user_api_id=await ctx.get_api_user_id(),
-            campaign_api_id=db_campaign.api_id,
             character_api_id=character_api_id,
         )
 
@@ -237,7 +235,6 @@ class CharacterCog(commands.Cog):
         character = channel_objects.character
         character_dto = await character_handler.get_character(
             user_api_id=await ctx.get_api_user_id(),
-            campaign_api_id=character.campaign.api_id,
             character_api_id=character.api_id,
         )
 
@@ -353,15 +350,14 @@ class CharacterCog(commands.Cog):
             return
 
         await character_traits_service(
-            user_id=api_user_id,
+            on_behalf_of=api_user_id,
             character_id=character.api_id,
-            campaign_id=character.campaign.api_id,
         ).create(
             request=TraitCreate(
                 name=name,
                 value=value,
                 max_value=max_value,
-                parent_category_id=trait_category_api_id,
+                category_id=trait_category_api_id,
             )
         )
 
@@ -393,13 +389,11 @@ class CharacterCog(commands.Cog):
         """Delete a trait."""
         channel_objects = await fetch_channel_object(ctx, need_character=True)
         character = channel_objects.character
-        campaign = channel_objects.campaign
         api_user_id = await ctx.get_api_user_id()
 
         character_trait = await character_traits_service(
-            user_id=api_user_id,
+            on_behalf_of=api_user_id,
             character_id=character.api_id,
-            campaign_id=campaign.api_id,
         ).get(trait_api_id)
 
         title = f"Delete {character_trait.trait.name} from {character.name}"
@@ -411,9 +405,8 @@ class CharacterCog(commands.Cog):
             return
 
         await character_traits_service(
-            user_id=api_user_id,
+            on_behalf_of=api_user_id,
             character_id=character.api_id,
-            campaign_id=campaign.api_id,
         ).delete(character_trait.id)
 
         confirmation_embed.description = (
@@ -481,8 +474,7 @@ class CharacterCog(commands.Cog):
             return
 
         inventory_item_dto = await characters_service(
-            user_id=api_user_id,
-            campaign_id=character.campaign.api_id,
+            on_behalf_of=api_user_id,
         ).create_inventory_item(
             character_id=character.api_id,
             request=InventoryItemCreate(
@@ -526,8 +518,7 @@ class CharacterCog(commands.Cog):
         api_user_id = await ctx.get_api_user_id()
 
         selected_item = await characters_service(
-            user_id=api_user_id,
-            campaign_id=character.campaign.api_id,
+            on_behalf_of=api_user_id,
         ).get_inventory_item(character_id=character.api_id, item_id=inventory_item_api_id)
 
         title = f"Delete inventory item: `{selected_item.name}` from {character.name}"
@@ -539,8 +530,7 @@ class CharacterCog(commands.Cog):
             return
 
         await characters_service(
-            user_id=api_user_id,
-            campaign_id=character.campaign.api_id,
+            on_behalf_of=api_user_id,
         ).delete_inventory_item(character_id=character.api_id, item_id=selected_item.id)
 
         confirmation_embed.description = (
@@ -577,8 +567,7 @@ class CharacterCog(commands.Cog):
         api_user_id = await ctx.get_api_user_id()
 
         selected_item = await characters_service(
-            user_id=api_user_id,
-            campaign_id=character.campaign.api_id,
+            on_behalf_of=api_user_id,
         ).get_inventory_item(character_id=character.api_id, item_id=inventory_item_api_id)
 
         modal = CharacterInventoryItemModal(
@@ -607,8 +596,7 @@ class CharacterCog(commands.Cog):
             return
 
         patched_item = await characters_service(
-            user_id=api_user_id,
-            campaign_id=character.campaign.api_id,
+            on_behalf_of=api_user_id,
         ).update_inventory_item(
             character_id=character.api_id,
             item_id=selected_item.id,
@@ -642,9 +630,8 @@ class CharacterCog(commands.Cog):
         ],
     ) -> None:
         """Create a new note for a character."""
-        channel_objects = await fetch_channel_object(ctx, need_character=True, need_campaign=True)
+        channel_objects = await fetch_channel_object(ctx, need_character=True)
         db_character = channel_objects.character
-        db_campaign = channel_objects.campaign
         api_user_id = await ctx.get_api_user_id()
 
         modal = NoteModal(
@@ -657,8 +644,7 @@ class CharacterCog(commands.Cog):
             return
 
         note = await characters_service(
-            user_id=api_user_id,
-            campaign_id=db_campaign.api_id,
+            on_behalf_of=api_user_id,
         ).create_note(
             character_id=db_character.api_id,
             request=NoteCreate(
@@ -705,8 +691,7 @@ class CharacterCog(commands.Cog):
         api_user_id = await ctx.get_api_user_id()
 
         selected_note = await characters_service(
-            user_id=api_user_id,
-            campaign_id=character.campaign.api_id,
+            on_behalf_of=api_user_id,
         ).get_note(character_id=character.api_id, note_id=note_api_id)
 
         modal = NoteModal(
@@ -729,8 +714,7 @@ class CharacterCog(commands.Cog):
             return
 
         patched_note = await characters_service(
-            user_id=api_user_id,
-            campaign_id=character.campaign.api_id,
+            on_behalf_of=api_user_id,
         ).update_note(
             character_id=character.api_id,
             note_id=selected_note.id,
@@ -778,8 +762,7 @@ class CharacterCog(commands.Cog):
         api_user_id = await ctx.get_api_user_id()
 
         selected_note = await characters_service(
-            user_id=api_user_id,
-            campaign_id=character.campaign.api_id,
+            on_behalf_of=api_user_id,
         ).get_note(character_id=character.api_id, note_id=note_api_id)
 
         title = f"Delete note: `{selected_note.title}` from {character.name}"
@@ -791,8 +774,7 @@ class CharacterCog(commands.Cog):
             return
 
         await characters_service(
-            user_id=api_user_id,
-            campaign_id=character.campaign.api_id,
+            on_behalf_of=api_user_id,
         ).delete_note(character_id=character.api_id, note_id=selected_note.id)
 
         confirmation_embed.description = f"Note `{selected_note.title}` deleted successfully."
@@ -867,8 +849,7 @@ class CharacterCog(commands.Cog):
             return
 
         await characters_service(
-            user_id=api_user_id,
-            campaign_id=character.campaign.api_id,
+            on_behalf_of=api_user_id,
         ).upload_asset(
             character_id=character.api_id,
             content=file_bytes,
@@ -899,8 +880,7 @@ class CharacterCog(commands.Cog):
         api_user_id = await ctx.get_api_user_id()
 
         assets = await characters_service(
-            user_id=api_user_id,
-            campaign_id=character.campaign.api_id,
+            on_behalf_of=api_user_id,
         ).list_all_assets(character_id=character.api_id)
 
         await AssetReviewHandler(ctx=ctx, assets=assets, hidden=hidden).send()
@@ -924,7 +904,6 @@ class CharacterCog(commands.Cog):
         """Transfer a character to a new user."""
         channel_objects = await fetch_channel_object(ctx, need_character=True)
         character = channel_objects.character
-        campaign = channel_objects.campaign
         api_user_id = await ctx.get_api_user_id()
 
         if new_owner == ctx.author:
@@ -949,8 +928,7 @@ class CharacterCog(commands.Cog):
             return
 
         updated_character = await characters_service(
-            user_id=api_user_id,
-            campaign_id=campaign.api_id,
+            on_behalf_of=api_user_id,
         ).update(
             character_id=character.api_id,
             user_player_id=db_new_owner.api_user_id,
@@ -990,7 +968,6 @@ class CharacterCog(commands.Cog):
         await character_handler.delete_character(
             ctx=ctx,
             user_api_id=api_user_id,
-            campaign_api_id=character.campaign.api_id,
             character_api_id=character.api_id,
         )
 
@@ -1046,8 +1023,7 @@ class CharacterCog(commands.Cog):
             return
 
         await characters_service(
-            user_id=api_user_id,
-            campaign_id=current_campaign.api_id,
+            on_behalf_of=api_user_id,
         ).update(
             character_id=character.api_id,
             campaign_id=new_campaign.api_id,

@@ -46,7 +46,9 @@ class BookAPIHandler:
         Returns:
             list[CampaignBook]: The list of books.
         """
-        books = await books_service(user_id=user_api_id, campaign_id=campaign_api_id).list_all()
+        books = await books_service(
+            on_behalf_of=user_api_id, campaign_id=campaign_api_id
+        ).list_all()
         for book in books:
             await self._update_or_create_book(book)
         return books
@@ -64,7 +66,7 @@ class BookAPIHandler:
         Returns:
             CampaignBook: The book.
         """
-        book = await books_service(user_id=user_api_id, campaign_id=campaign_api_id).get(
+        book = await books_service(on_behalf_of=user_api_id, campaign_id=campaign_api_id).get(
             book_api_id
         )
         await self._update_or_create_book(book)
@@ -75,7 +77,7 @@ class BookAPIHandler:
     ) -> CampaignBook:
         """Create a book."""
         user_api_id = await ctx.get_api_user_id()
-        book = await books_service(user_id=user_api_id, campaign_id=campaign_api_id).create(
+        book = await books_service(on_behalf_of=user_api_id, campaign_id=campaign_api_id).create(
             name=book_name, description=book_description
         )
         await self._update_or_create_book(book)
@@ -96,7 +98,7 @@ class BookAPIHandler:
     ) -> CampaignBook:
         """Update a book."""
         user_api_id = await ctx.get_api_user_id()
-        book = await books_service(user_id=user_api_id, campaign_id=campaign_api_id).update(
+        book = await books_service(on_behalf_of=user_api_id, campaign_id=campaign_api_id).update(
             book_api_id, name=book_name, description=book_description
         )
 
@@ -115,7 +117,9 @@ class BookAPIHandler:
     ) -> None:
         """Delete a book."""
         user_api_id = await ctx.get_api_user_id()
-        await books_service(user_id=user_api_id, campaign_id=campaign_api_id).delete(book_api_id)
+        await books_service(on_behalf_of=user_api_id, campaign_id=campaign_api_id).delete(
+            book_api_id
+        )
         await DBCampaignBook.filter(api_id=book_api_id).delete()
 
         db_campaign = await DBCampaign.get_or_none(api_id=campaign_api_id)
@@ -128,7 +132,7 @@ class BookAPIHandler:
     ) -> CampaignBook:
         """Renumber a book."""
         user_api_id = await ctx.get_api_user_id()
-        book = await books_service(user_id=user_api_id, campaign_id=campaign_api_id).renumber(
+        book = await books_service(on_behalf_of=user_api_id, campaign_id=campaign_api_id).renumber(
             book_api_id, number
         )
 

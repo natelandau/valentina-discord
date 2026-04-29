@@ -55,7 +55,6 @@ async def select_any_trait_for_character(ctx: ValentinaAutocompleteContext) -> l
 
     character = await character_handler.get_character(
         user_api_id=await ctx.get_api_user_id(),
-        campaign_api_id=db_character.campaign.api_id,
         character_api_id=db_character.api_id,
     )
 
@@ -98,7 +97,7 @@ async def select_chapter(ctx: ValentinaAutocompleteContext) -> list[OptionChoice
     argument = ctx.options.get("chapter") or ""
 
     chapters = await chapters_service(
-        user_id=api_user_id, campaign_id=book.campaign.api_id, book_id=book.api_id
+        on_behalf_of=api_user_id, campaign_id=book.campaign.api_id, book_id=book.api_id
     ).list_all()
     choices = [
         OptionChoice(f"{chapter.number}. {chapter.name}", str(chapter.id))
@@ -129,9 +128,8 @@ async def select_character_trait(ctx: ValentinaAutocompleteContext) -> list[Opti
     )
 
     character_trait_dtos = await character_traits_service(
-        user_id=api_user_id,
+        on_behalf_of=api_user_id,
         character_id=character.api_id,
-        campaign_id=character.campaign.api_id,
     ).list_all()
 
     return sorted(
@@ -175,8 +173,7 @@ async def select_inventory_item(ctx: ValentinaAutocompleteContext) -> list[Optio
     argument = ctx.options.get("item") or ""
 
     inventory_item_dtos = await characters_service(
-        user_id=api_user_id,
-        campaign_id=character.campaign.api_id,
+        on_behalf_of=api_user_id,
     ).list_all_inventory(character.api_id)
 
     return sorted(
@@ -198,8 +195,7 @@ async def select_note(ctx: ValentinaAutocompleteContext) -> list[OptionChoice]:
     argument = ctx.options.get("note") or ""
 
     note_dtos = await characters_service(
-        user_id=api_user_id,
-        campaign_id=character.campaign.api_id,
+        on_behalf_of=api_user_id,
     ).list_all_notes(character.api_id)
 
     return sorted(
@@ -241,7 +237,9 @@ async def select_player_character(ctx: ValentinaAutocompleteContext) -> list[Opt
 async def select_quick_roll(ctx: ValentinaAutocompleteContext) -> list[OptionChoice]:
     """Select a quick roll from the list of quick rolls."""
     api_user_id = await ctx.get_api_user_id()
-    quick_rolls = await users_service().list_all_quickrolls(user_id=api_user_id)
+    quick_rolls = await users_service(on_behalf_of=api_user_id).list_all_quickrolls(
+        user_id=api_user_id
+    )
 
     if not quick_rolls:
         return [OptionChoice("No quick rolls found.", "")]
@@ -287,7 +285,6 @@ async def select_trait_category(ctx: ValentinaAutocompleteContext) -> list[Optio
     db_character = channel_objects.character
     character_dto = await character_handler.get_character(
         user_api_id=await ctx.get_api_user_id(),
-        campaign_api_id=db_character.campaign.api_id,
         character_api_id=db_character.api_id,
     )
 

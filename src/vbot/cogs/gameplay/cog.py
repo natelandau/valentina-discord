@@ -156,18 +156,16 @@ class GameplayCog(commands.Cog):
         )
 
         trait_dto_1 = await character_traits_service(
-            user_id=user_api_id,
+            on_behalf_of=user_api_id,
             character_id=character.api_id,
-            campaign_id=campaign.api_id,
         ).get(trait_api_id_1)
 
         trait_ids = [trait_dto_1.id]
 
         if trait_api_id_2:
             trait_dto_2 = await character_traits_service(
-                user_id=user_api_id,
+                on_behalf_of=user_api_id,
                 character_id=character.api_id,
-                campaign_id=campaign.api_id,
             ).get(trait_api_id_2)
 
             trait_ids.append(trait_dto_2.id)
@@ -252,7 +250,7 @@ class GameplayCog(commands.Cog):
             user_api_id=user_api_id, campaign_api_id=campaign.api_id
         )
 
-        quick_roll_dto = await users_service().get_quickroll(
+        quick_roll_dto = await users_service(on_behalf_of=user_api_id).get_quickroll(
             user_id=user_api_id, quickroll_id=quick_roll_api_id
         )
 
@@ -261,9 +259,8 @@ class GameplayCog(commands.Cog):
         for trait_id in quick_roll_dto.trait_ids:
             try:
                 trait_dto = await character_traits_service(
-                    user_id=user_api_id,
+                    on_behalf_of=user_api_id,
                     character_id=character.api_id,
-                    campaign_id=campaign.api_id,
                 ).get(trait_id)
             except NotFoundError:
                 await present_embed(

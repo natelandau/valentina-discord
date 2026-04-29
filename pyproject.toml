@@ -2,20 +2,20 @@
     authors = [{ name = "Nate Landau", email = "github@natelandau.com" }]
     dependencies = [
         "aerich[toml]>=0.8.1",
-        "aiohttp>=3.13.3",
+        "aiohttp>=3.13.5",
         "aiosqlite==0.21.0",
         "audioop-lts>=0.2.2,<1",
         "httpx>=0.28.1",
         "humanize>=4.15.0",
         "inflect>=7.5.0",
         "loguru>=0.7.3",
-        "py-cord>=2.7.1",
-        "pydantic-settings>=2.13.1",
-        "pydantic[email]>=2.12.5",
-        "rich>=14.3.3",
+        "py-cord>=2.7.2",
+        "pydantic-settings>=2.14.0",
+        "pydantic[email]>=2.13.3",
+        "rich>=15.0.0",
         "semver>=3.0.4",
-        "tortoise-orm>=1.1.6",
-        "valentina-python-client[testing]>=1.11.0",
+        "tortoise-orm>=1.1.7",
+        "valentina-python-client[testing]>=2.0.0",
     ]
     description = "A Discord bot for the Valentina Noir ecosystem."
     license = { file = "LICENSE" }
@@ -33,21 +33,21 @@
 
 [dependency-groups]
     dev = [
-        "anyio>=4.12.1",
-        "commitizen>=4.13.9",
+        "anyio>=4.13.0",
+        "commitizen>=4.13.10",
         "duty>=1.9.0",
-        "mypy>=1.19.1",
-        "prek>=0.3.5",
+        "mypy>=1.20.2",
+        "prek>=0.3.11",
         "pytest-clarity>=1.0.1",
-        "pytest-cov>=7.0.0",
+        "pytest-cov>=7.1.0",
         "pytest-devtools>=1.0.0",
         "pytest-mock>=3.15.1",
         "pytest-repeat>=0.9.4",
         "pytest-sugar>=1.1.1",
         "pytest-xdist>=3.8.0",
-        "ruff>=0.15.5",
+        "ruff>=0.15.12",
         "shellcheck-py>=0.11.0.1",
-        "typos>=1.44.0",
+        "typos>=1.45.2",
         "yamllint>=1.38.0",
     ]
 

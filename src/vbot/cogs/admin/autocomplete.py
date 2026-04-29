@@ -25,7 +25,8 @@ async def select_api_user_all(ctx: ValentinaAutocompleteContext) -> list[OptionC
     If the number of users reaches a maximum size, it stops appending more users.
     """
     try:
-        users = await users_service().list_all()
+        api_user_id = await ctx.get_api_user_id()
+        users = await users_service(on_behalf_of=api_user_id).list_all()
     except ValueError:
         return [OptionChoice("No company found. Link a company first.", "")]
 
@@ -50,7 +51,8 @@ async def select_api_user_unlinked(ctx: ValentinaAutocompleteContext) -> list[Op
     If the number of users reaches a maximum size, it stops appending more users.
     """
     try:
-        users = await users_service().list_all()
+        api_user_id = await ctx.get_api_user_id()
+        users = await users_service(on_behalf_of=api_user_id).list_all()
     except ValueError:
         return [OptionChoice("No company found. Link a company first.", "")]
 

@@ -32,7 +32,7 @@ async def perform_roll(
         return
 
     if quickroll_id:
-        diceroll = await dicerolls_service(user_id=user_api_id).create_from_quickroll(
+        diceroll = await dicerolls_service(on_behalf_of=user_api_id).create_from_quickroll(
             quickroll_id=quickroll_id,
             comment=diceroll_request.comment,
             character_id=diceroll_request.character_id,
@@ -40,7 +40,9 @@ async def perform_roll(
             num_desperation_dice=diceroll_request.num_desperation_dice,
         )
     else:
-        diceroll = await dicerolls_service(user_id=user_api_id).create(request=diceroll_request)
+        diceroll = await dicerolls_service(on_behalf_of=user_api_id).create(
+            request=diceroll_request
+        )
 
     view = ReRollButton(author=ctx.author, diceroll=diceroll)
     embed = await RollDisplay(

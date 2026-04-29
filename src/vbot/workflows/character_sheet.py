@@ -231,16 +231,13 @@ async def display_full_character_sheet(
     )
     trait_data = await sheet_builder.build_sheet_traits()
     inventory = await characters_service(
-        user_id=api_user_id,
-        campaign_id=character.campaign_id,
+        on_behalf_of=api_user_id,
     ).list_all_inventory(character_id=character.id)
     notes = await characters_service(
-        user_id=api_user_id,
-        campaign_id=character.campaign_id,
+        on_behalf_of=api_user_id,
     ).list_all_notes(character_id=character.id)
     assets = await characters_service(
-        user_id=api_user_id,
-        campaign_id=character.campaign_id,
+        on_behalf_of=api_user_id,
     ).list_all_assets(character_id=character.id)
 
     embeds = []

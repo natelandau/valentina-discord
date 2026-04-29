@@ -78,12 +78,10 @@ class StorytellerCog(commands.Cog):
         ],
     ) -> None:
         """View a character sheet."""
-        channel_objects = await fetch_channel_object(ctx, need_campaign=True)
-        db_campaign = channel_objects.campaign
+        await fetch_channel_object(ctx, need_campaign=True)
 
         character_dto = await character_handler.get_character(
             user_api_id=await ctx.get_api_user_id(),
-            campaign_api_id=db_campaign.api_id,
             character_api_id=character_api_id,
         )
 
@@ -150,7 +148,6 @@ class StorytellerCog(commands.Cog):
         character = channel_objects.character
         character_dto = await character_handler.get_character(
             user_api_id=await ctx.get_api_user_id(),
-            campaign_api_id=character.campaign.api_id,
             character_api_id=character.api_id,
         )
 
@@ -208,13 +205,11 @@ class StorytellerCog(commands.Cog):
         ],
     ) -> None:
         """Delete a storyteller character."""
-        channel_objects = await fetch_channel_object(ctx, need_campaign=True)
-        db_campaign = channel_objects.campaign
+        await fetch_channel_object(ctx, need_campaign=True)
         api_user_id = await ctx.get_api_user_id()
 
         character = await character_handler.get_character(
             user_api_id=api_user_id,
-            campaign_api_id=db_campaign.api_id,
             character_api_id=character_api_id,
         )
 
@@ -229,7 +224,6 @@ class StorytellerCog(commands.Cog):
         await character_handler.delete_character(
             ctx=ctx,
             user_api_id=api_user_id,
-            campaign_api_id=character.campaign_id,
             character_api_id=character.id,
         )
 
@@ -295,15 +289,13 @@ class StorytellerCog(commands.Cog):
 
         try:
             existing_trait = await character_traits_service(
-                user_id=api_user_id,
+                on_behalf_of=api_user_id,
                 character_id=db_character.api_id,
-                campaign_id=db_character.campaign.api_id,
             ).get(trait_api_id)
         except NotFoundError:
             await character_traits_service(
-                user_id=api_user_id,
+                on_behalf_of=api_user_id,
                 character_id=db_character.api_id,
-                campaign_id=db_character.campaign.api_id,
             ).assign(
                 trait_id=trait_api_id,
                 value=new_value,
@@ -311,9 +303,8 @@ class StorytellerCog(commands.Cog):
             )
         else:
             await character_traits_service(
-                user_id=api_user_id,
+                on_behalf_of=api_user_id,
                 character_id=db_character.api_id,
-                campaign_id=db_character.campaign.api_id,
             ).change_value(
                 character_trait_id=existing_trait.id,
                 new_value=new_value,

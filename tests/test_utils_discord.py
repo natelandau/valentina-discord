@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import discord
-from vclient.models import DiscordProfile
+from vclient.models import DiscordProfileUpdate
 
 from vbot.constants import ChannelPermission
 from vbot.db.models import DBCampaign, DBCampaignBook, DBCharacter
@@ -139,12 +139,11 @@ class TestBuildDiscordProfile:
         result = build_discord_profile(mock_discord_member)
 
         # Then: all fields are set correctly
-        assert isinstance(result, DiscordProfile)
+        assert isinstance(result, DiscordProfileUpdate)
         assert result.id == str(mock_discord_member.id)
         assert result.username == mock_discord_member.name
         assert result.global_name == mock_discord_member.global_name
         assert result.avatar_id == str(mock_discord_member.avatar.key)
-        assert result.avatar_url == mock_discord_member.avatar.url
         assert result.discriminator == mock_discord_member.discriminator
 
     def test_handles_no_avatar(self, mock_discord_member):
@@ -155,6 +154,5 @@ class TestBuildDiscordProfile:
         # When: building a profile
         result = build_discord_profile(mock_discord_member)
 
-        # Then: avatar fields are None
+        # Then: avatar_id is None
         assert result.avatar_id is None
-        assert result.avatar_url is None

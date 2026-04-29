@@ -28,7 +28,7 @@ class TestListUsers:
         fake_vclient.set_response(Routes.USERS_LIST, items=[u1, u2])
 
         # When: listing users
-        result = await user_api_handler.list_users()
+        result = await user_api_handler.list_users(on_behalf_of="actor-001")
 
         # Then: results returned
         assert len(result) == 2
@@ -39,7 +39,7 @@ class TestListUsers:
         fake_vclient.set_response(Routes.USERS_LIST, items=[])
 
         # When: listing users
-        result = await user_api_handler.list_users()
+        result = await user_api_handler.list_users(on_behalf_of="actor-001")
 
         # Then: empty list returned
         assert result == []
@@ -55,7 +55,7 @@ class TestGetUser:
         fake_vclient.set_response(Routes.USERS_GET, model=user)
 
         # When: getting a user
-        result = await user_api_handler.get_user("u-001")
+        result = await user_api_handler.get_user("u-001", on_behalf_of="actor-001")
 
         # Then: correct user returned
         assert result.id == "u-001"
